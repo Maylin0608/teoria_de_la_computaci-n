@@ -1,1 +1,26 @@
-../.github/workflows/ci.yml
+# Continuous integration: build with warnings-as-errors and run the
+# unit tests plus the end-to-end suite on every push and pull request.
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make CC=${{ matrix.cc }}
+      - name: Unit tests
+        run: make CC=${{ matrix.cc }} unit
+      - name: End-to-end tests
+        run: ./scripts/run_tests.sh
+      - name: Upload actual outputs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output-${{ matrix.cc }}
+          path: tests/out/
