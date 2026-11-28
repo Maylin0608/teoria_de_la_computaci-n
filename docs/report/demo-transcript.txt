@@ -1,0 +1,152 @@
+$ scripts/minilang.sh tests/14_int_primes.src /tmp/demo
+SEMANTIC ANALYSIS: PASSED
+
+Undeclared variables: 0
+Duplicate declarations: 0
+Type errors: 0
+Invalid conditions: 0
+--- running /tmp/demo/program.tac ---
+2
+3
+5
+7
+11
+13
+17
+19
+23
+29
+31
+37
+41
+43
+47
+15
+--- artifacts written to /tmp/demo/ ---
+
+$ head -12 /tmp/demo/tokens.json
+[
+  {"type": "INT", "lexeme": "int", "line": 2, "col": 1},
+  {"type": "IDENTIFIER", "lexeme": "n", "line": 2, "col": 5},
+  {"type": "ASSIGN", "lexeme": "=", "line": 2, "col": 7},
+  {"type": "NUMBER", "lexeme": "2", "line": 2, "col": 9},
+  {"type": "SEMICOLON", "lexeme": ";", "line": 2, "col": 10},
+  {"type": "INT", "lexeme": "int", "line": 3, "col": 1},
+  {"type": "IDENTIFIER", "lexeme": "count", "line": 3, "col": 5},
+  {"type": "ASSIGN", "lexeme": "=", "line": 3, "col": 11},
+  {"type": "NUMBER", "lexeme": "0", "line": 3, "col": 13},
+  {"type": "SEMICOLON", "lexeme": ";", "line": 3, "col": 14},
+  {"type": "WHILE", "lexeme": "while", "line": 5, "col": 1},
+
+$ cat /tmp/demo/semantic.json
+{
+  "status": "PASSED",
+  "errors": {"undeclaredVariables": 0, "duplicateDeclarations": 0, "typeErrors": 0, "invalidConditions": 0},
+  "symbolTable": [
+    {"name": "n", "storage": "n", "type": "int", "scopeDepth": 1, "line": 2, "col": 5},
+    {"name": "count", "storage": "count", "type": "int", "scopeDepth": 1, "line": 3, "col": 5},
+    {"name": "d", "storage": "d", "type": "int", "scopeDepth": 2, "line": 6, "col": 9},
+    {"name": "prime", "storage": "prime", "type": "bool", "scopeDepth": 2, "line": 7, "col": 10}
+  ]
+}
+
+$ cat /tmp/demo/program.tac
+    decl int n
+    n := 2
+    decl int count
+    count := 0
+L1:
+    ifFalse n < 50 goto L2
+    decl int d
+    d := 2
+    decl bool prime
+    prime := true
+L3:
+    t1 := d * d
+    ifFalse t1 <= n goto L4
+    ifFalse prime goto L4
+    t2 := n % d
+    ifFalse t2 == 0 goto L5
+    prime := false
+L5:
+    t3 := d + 1
+    d := t3
+    goto L3
+L4:
+    ifFalse prime goto L6
+    print n
+    t4 := count + 1
+    count := t4
+L6:
+    t5 := n + 1
+    n := t5
+    goto L1
+L2:
+    print count
+    halt
+
+$ bin/mlc tests/10_err_type_mismatch.src
+tests/10_err_type_mismatch.src:4:1: semantic error: cannot assign a value of type bool to int 'n'
+tests/10_err_type_mismatch.src:5:1: semantic error: cannot assign a value of type int to bool 'b'
+tests/10_err_type_mismatch.src:6:5: semantic error: operator '+' expects int operands, but this operand is bool
+tests/10_err_type_mismatch.src:7:5: semantic error: condition of 'if' must be bool, but it is int (hint: compare it, e.g. 'x != 0')
+tests/10_err_type_mismatch.src: compilation failed: 4 semantic error(s)
+exit status: 1
+
+$ bin/mlc tests/12_err_syntax.src
+tests/12_err_syntax.src:2:6: syntax error: expected ';' after declaration, found identifier 'x'
+tests/12_err_syntax.src:4:11: syntax error: expected ')' after the condition, found '{'
+tests/12_err_syntax.src:5:8: syntax error: expected ')' after print argument, found ';'
+tests/12_err_syntax.src:6:9: syntax error: expected an expression (number, true, false, identifier or '('), found ';'
+tests/12_err_syntax.src: compilation failed: 4 syntax error(s)
+
+$ bin/mlc tests/17_runtime_div_zero.src -o /tmp/dz.tac && bin/mlrun /tmp/dz.tac
+/tmp/dz.tac:7: runtime error: division by zero (operator '/')
+  in instruction:    t1 := total / n
+20
+30
+60
+exit status: 3
+
+$ make test
+[PASS] lexer: token kinds
+[PASS] lexer: positions and comments
+[PASS] lexer: keywords vs identifiers
+[PASS] lexer: error reporting
+[PASS] parser: precedence
+[PASS] parser: left associativity
+[PASS] parser: logical precedence
+[PASS] parser: panic-mode recovery
+[PASS] semantics: valid program
+[PASS] semantics: error counters
+[PASS] semantics: no error cascade
+[PASS] semantics: shadowing / storage names
+[PASS] codegen: assignment example
+[PASS] codegen: if/else shape
+[PASS] codegen: while shape
+[PASS] codegen: short-circuit order
+[PASS] vm: example from statement
+[PASS] vm: arithmetic and bools
+[PASS] vm: runtime errors
+[PASS] vm: load errors
+
+unit tests: 20/20 passed (71 checks, 0 failed)
+PASS  01_declarations              (run)
+PASS  02_arithmetic                (run)
+PASS  03_associativity             (run)
+PASS  04_booleans                  (run)
+PASS  05_if_else                   (run)
+PASS  06_while_sum                 (run)
+PASS  07_nested_loops              (run)
+PASS  08_short_circuit             (run)
+PASS  09_err_undeclared            (compile-error)
+PASS  10_err_type_mismatch         (compile-error)
+PASS  11_err_scope_duplicate       (compile-error)
+PASS  12_err_syntax                (compile-error)
+PASS  13_err_lexical               (compile-error)
+PASS  14_int_primes                (run)
+PASS  15_int_fib_gcd               (run)
+PASS  16_int_scopes                (run)
+PASS  17_runtime_div_zero          (runtime-error)
+
+end-to-end tests: 17/17 passed

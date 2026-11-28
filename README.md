@@ -269,8 +269,9 @@ The expected outputs of the integration tests were computed independently
 src/            compiler and interpreter sources (one directory per phase)
 tests/          *.src programs with expected *.tac / *.out / *.cerr / *.rerr
 tests/unit/     unit tests of each module
-scripts/        compile.sh, run.sh, minilang.sh, run_tests.sh, ci.yml
-docs/           language-spec.md, design-diagram.svg/.png, final report
+scripts/        compile.sh, run.sh, minilang.sh, run_tests.sh, fuzz.sh, ci.yml
+docs/           language-spec.md, design-diagram.svg/.png, report/ (final report, demo transcript)
+tests/fuzz/     random program generator used by scripts/fuzz.sh
 .github/        CI workflow (gcc and clang, build + all tests)
 Makefile
 ```
