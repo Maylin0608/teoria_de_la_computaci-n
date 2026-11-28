@@ -1,0 +1,4 @@
+tests/11_err_scope_duplicate.src:3:6: semantic error: duplicate declaration of 'x' (first declared at line 2, column 5)
+tests/11_err_scope_duplicate.src:9:7: semantic error: undeclared variable 'inner' (declare it first, e.g. 'int inner;')
+tests/11_err_scope_duplicate.src:10:9: semantic error: undeclared variable 'k' (declare it first, e.g. 'int k;')
+tests/11_err_scope_duplicate.src: compilation failed: 3 semantic error(s)

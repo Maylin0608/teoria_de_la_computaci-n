@@ -1,0 +1,3 @@
+tests/09_err_undeclared.src:4:1: semantic error: undeclared variable 'y' (declare it first, e.g. 'int y;')
+tests/09_err_undeclared.src:5:7: semantic error: undeclared variable 'z' (declare it first, e.g. 'int z;')
+tests/09_err_undeclared.src: compilation failed: 2 semantic error(s)

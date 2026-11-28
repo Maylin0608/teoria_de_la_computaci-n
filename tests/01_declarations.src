@@ -1,0 +1,15 @@
+// Basic 1: declarations, initialisers and default values.
+int a;
+int b = 7;
+int c, d = 3;
+bool flag;
+bool on = true;
+
+print(a);     // 0     (declared variables start at 0)
+print(b);     // 7
+print(c);     // 0
+print(d);     // 3
+print(flag);  // false (bool variables start at false)
+print(on);    // true
+a = b;
+print(a);     // 7

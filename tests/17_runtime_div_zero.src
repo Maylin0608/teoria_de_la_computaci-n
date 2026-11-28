@@ -1,0 +1,7 @@
+// Runtime error: the program is valid, but divides by zero while running.
+int n = 3;
+int total = 60;
+while (n >= 0) {
+    print(total / n);   // 20, 30, 60, then n == 0
+    n = n - 1;
+}

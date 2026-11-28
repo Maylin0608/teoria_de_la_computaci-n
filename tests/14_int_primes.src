@@ -1,0 +1,18 @@
+// Integration 1: prime numbers below 50 by trial division.
+int n = 2;
+int count = 0;
+
+while (n < 50) {
+    int d = 2;
+    bool prime = true;
+    while (d * d <= n && prime) {
+        if (n % d == 0) { prime = false; }
+        d = d + 1;
+    }
+    if (prime) {
+        print(n);
+        count = count + 1;
+    }
+    n = n + 1;
+}
+print(count);    // 15 primes below 50

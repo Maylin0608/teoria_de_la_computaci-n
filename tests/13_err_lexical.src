@@ -1,0 +1,5 @@
+// Lexical errors: invalid characters and malformed numbers.
+int a = 5 & 3;
+int b = 12abc;
+int c = 99999999999;
+print(a @ b);

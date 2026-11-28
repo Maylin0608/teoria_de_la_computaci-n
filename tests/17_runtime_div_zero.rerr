@@ -1,0 +1,2 @@
+tests/out/17_runtime_div_zero.tac:7: runtime error: division by zero (operator '/')
+  in instruction:    t1 := total / n

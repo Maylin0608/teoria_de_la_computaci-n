@@ -1,0 +1,17 @@
+// Basic 4: relational and logical operators used as values.
+int a = 5;
+int b = 9;
+bool p;
+bool q;
+
+p = a < b;                          // true
+print(p);
+q = a >= b;                         // false
+print(q);
+print(p && q);                      // false
+print(p || q);                      // true
+print(!q);                          // true
+print(a == 5 && b != 5);            // true
+print(!(a < b) || b == 9 && a > 6); // && binds tighter: false || (true && false) = false
+print(p == q);                      // == also compares bools: false
+print(true != false);               // true

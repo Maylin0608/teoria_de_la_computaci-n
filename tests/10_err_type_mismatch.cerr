@@ -1,0 +1,5 @@
+tests/10_err_type_mismatch.src:4:1: semantic error: cannot assign a value of type bool to int 'n'
+tests/10_err_type_mismatch.src:5:1: semantic error: cannot assign a value of type int to bool 'b'
+tests/10_err_type_mismatch.src:6:5: semantic error: operator '+' expects int operands, but this operand is bool
+tests/10_err_type_mismatch.src:7:5: semantic error: condition of 'if' must be bool, but it is int (hint: compare it, e.g. 'x != 0')
+tests/10_err_type_mismatch.src: compilation failed: 4 semantic error(s)

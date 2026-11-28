@@ -1,0 +1,38 @@
+// Integration 2: Fibonacci numbers, Euclid's GCD and a Collatz sequence.
+
+/* First 12 Fibonacci numbers */
+int a = 0;
+int b = 1;
+int i = 0;
+int tmp;
+while (i < 12) {
+    print(a);
+    tmp = a + b;
+    a = b;
+    b = tmp;
+    i = i + 1;
+}
+
+/* gcd(1071, 462) = 21 */
+int x = 1071;
+int y = 462;
+while (y != 0) {
+    tmp = x % y;
+    x = y;
+    y = tmp;
+}
+print(x);
+
+/* number of Collatz steps from 27 down to 1 (= 111) */
+int c = 27;
+int steps = 0;
+while (c != 1) {
+    if (c % 2 == 0) { c = c / 2; } else { c = 3 * c + 1; }
+    steps = steps + 1;
+}
+print(steps);
+
+/* is 2024 a leap year? */
+int year = 2024;
+bool leap = year % 4 == 0 && year % 100 != 0 || year % 400 == 0;
+print(leap);

@@ -1,0 +1,21 @@
+// Control flow 1: if / else, if without else, and else-if chains.
+int x = 3;
+int y = 8;
+int z;
+
+if (x < y) { z = 1; } else { z = 0; }
+print(z);                                   // 1
+
+if (x > y) { print(100); } else { print(200); }   // 200
+
+if (x == 3) { print(300); }                 // 300 (no else branch)
+
+if (y < 0) {
+    print(-1);
+} else if (y < 5) {
+    print(5);
+} else if (y < 10) {
+    print(10);                              // taken
+} else {
+    print(99);
+}

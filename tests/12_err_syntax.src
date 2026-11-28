@@ -1,0 +1,7 @@
+// Syntax errors: the parser reports each one and recovers.
+int x
+x = 3;
+if (x > 1 { print(x); }
+print(x;
+x = x + ;
+print(x);

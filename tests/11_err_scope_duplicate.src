@@ -1,0 +1,10 @@
+// Semantic error 3: duplicate declarations and block scoping.
+int x;
+bool x;            // duplicate in the same scope
+{
+    int inner = 1;
+    int x = 2;     // allowed: shadows the outer x inside this block
+    print(inner + x);
+}
+print(inner);      // 'inner' is not visible outside its block
+int k = k + 1;     // a variable is not in scope inside its own initialiser

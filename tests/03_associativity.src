@@ -1,0 +1,17 @@
+// Basic 3: left associativity, unary minus, integer division and overflow.
+int r;
+
+r = 20 - 5 - 3;        // (20 - 5) - 3 = 12, not 20 - (5 - 3) = 18
+print(r);
+r = 100 / 10 / 2;      // (100 / 10) / 2 = 5, not 100 / (10 / 2) = 20
+print(r);
+r = 2 * 3 % 4;         // (2 * 3) % 4 = 2
+print(r);
+r = - - 7;             // 7
+print(r);
+r = 7 / -2;            // division truncates toward zero: -3
+print(r);
+r = -7 % 3;            // (-7) % 3 = -1 (sign follows the dividend)
+print(r);
+r = 2147483647 + 1;    // 32-bit wrap-around: -2147483648
+print(r);

@@ -1,0 +1,7 @@
+// Semantic error 2: type mismatches.
+int n;
+bool b;
+n = true;            // bool assigned to int
+b = n + 1;           // int assigned to bool
+n = b + 1;           // '+' applied to a bool operand
+if (n) { print(n); } // condition is int, not bool

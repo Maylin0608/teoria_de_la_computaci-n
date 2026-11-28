@@ -1,0 +1,15 @@
+// Control flow 4: short-circuit evaluation of && and ||.
+// If the right operand were evaluated, n / d would divide by zero.
+int d = 0;
+int n = 10;
+
+if (d != 0 && n / d > 1) { print(1); } else { print(0); }   // 0
+if (d == 0 || n / d > 1) { print(2); } else { print(3); }   // 2
+
+bool safe = d != 0 && n / d > 1;    // value context: still short-circuit
+print(safe);                        // false
+
+while (d < 3 && !(d == 2)) {        // stops when d reaches 2
+    d = d + 1;
+}
+print(d);                           // 2

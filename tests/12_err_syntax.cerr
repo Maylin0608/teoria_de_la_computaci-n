@@ -1,0 +1,5 @@
+tests/12_err_syntax.src:2:6: syntax error: expected ';' after declaration, found identifier 'x'
+tests/12_err_syntax.src:4:11: syntax error: expected ')' after the condition, found '{'
+tests/12_err_syntax.src:5:8: syntax error: expected ')' after print argument, found ';'
+tests/12_err_syntax.src:6:9: syntax error: expected an expression (number, true, false, identifier or '('), found ';'
+tests/12_err_syntax.src: compilation failed: 4 syntax error(s)

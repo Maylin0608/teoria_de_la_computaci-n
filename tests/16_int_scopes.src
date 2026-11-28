@@ -1,0 +1,22 @@
+// Integration 3: nested scopes, shadowing, and a user variable named
+// like a compiler temporary (t1) to check that names never collide.
+int x = 1;
+int t1 = 100;
+{
+    int x = 2;          // shadows the outer x
+    print(x);           // 2
+    {
+        bool x = true;  // shadows again, with a different type
+        print(x);       // true
+    }
+    x = x + t1;         // inner int x: 2 + 100
+    print(x);           // 102
+}
+print(x);               // outer x is untouched: 1
+int i = 0;
+while (i < 3) {
+    int sq = i * i;     // fresh variable on every iteration
+    t1 = t1 + sq;
+    i = i + 1;
+}
+print(t1);              // 100 + 0 + 1 + 4 = 105

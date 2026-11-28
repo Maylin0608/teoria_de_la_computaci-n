@@ -1,0 +1,5 @@
+tests/13_err_lexical.src:2:11: lexical error: unexpected character '&' (did you mean '&&' or '||'?)
+tests/13_err_lexical.src:3:9: lexical error: malformed number '12abc' (identifiers cannot start with a digit)
+tests/13_err_lexical.src:4:9: lexical error: integer literal '99999999999' is too large (max 2147483647)
+tests/13_err_lexical.src:5:9: lexical error: unexpected character '@'
+tests/13_err_lexical.src: compilation failed: 4 lexical error(s)
