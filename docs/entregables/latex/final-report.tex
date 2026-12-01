@@ -1,0 +1,895 @@
+% =====================================================================
+%  From Source to Execution: A Complete Mini-Lang Compiler in C
+%  Theory of Computation -- Final Project Report
+%  Compile with pdfLaTeX (Overleaf default). Uses Helvetica (Arial-like), 12 pt.
+% =====================================================================
+\documentclass[12pt,letterpaper]{article}
+
+% ---------- Encoding and fonts ----------
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}          % Helvetica = Arial-like sans serif
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\ttdefault}{lmtt}            % Latin Modern monospace for code
+\usepackage{textcomp}
+\usepackage{amssymb}
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{…}{\ldots}
+
+% ---------- Page layout ----------
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\captionsetup{font=small,labelformat=empty}
+\usepackage{float}
+
+% ---------- Headings: black, bold, sans ----------
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\Large\bfseries\color{black}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{black}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ---------- Lists ----------
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=2pt}
+
+% ---------- Tables ----------
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ---------- Code ----------
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=false,
+  frame=none,
+  xleftmargin=1em,
+  aboveskip=6pt,
+  belowskip=6pt,
+  upquote=true,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate=
+    {─►}{{$\longrightarrow$}}2
+    {→}{{$\rightarrow$}}1
+    {←}{{$\leftarrow$}}1
+}
+\lstdefinestyle{c}{language=C}
+% inline code
+\newcommand{\code}[1]{\texttt{\small #1}}
+\sloppy
+\setlength{\emergencystretch}{3em}
+
+% ---------- Links ----------
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+% >>> When the repository is on GitHub, put its URL between the braces, e.g.
+%     \newcommand{\repourl}{https://github.com/<user>/minilang-compiler}
+% The title page and Section 9 then show the repository and the link to tag v1.0.
+\newcommand{\repourl}{}
+\if\relax\detokenize\expandafter{\repourl}\relax
+  \newcommand{\reporow}{}
+  \newcommand{\taglink}{ (annotated Git tag)}
+\else
+  \newcommand{\reporow}{\textbf{Repository} & \url{\repourl} \\}
+  \newcommand{\taglink}{ --- \url{\repourl/releases/tag/v1.0}}
+\fi
+
+\begin{document}
+
+% =====================================================================
+%  Cover
+% =====================================================================
+\begin{center}
+  {\bfseries From Source to Execution: A Complete Mini-Lang Compiler in C}\\[10pt]
+  {\bfseries Theory of Computation --- Final Project Report}
+\end{center}
+\vspace{4pt}
+
+\noindent
+\begin{tabular}{@{}L{0.42\textwidth}L{0.52\textwidth}@{}}
+\textbf{Project title} & From Source to Execution: A Complete Mini-Lang Compiler in C \\
+\textbf{Team members}  & Lucas Dutra Justino --- 183202\newline
+                         Maylin Espinosa Andrade --- 186109\newline
+                         Maximiliano Carmona Canales --- 184486\newline
+                         Sarahi Juárez García --- 186581 \\
+\textbf{Course}        & Teoria de la Computación, Universidad de las Américas Puebla \\
+\textbf{Date}          & 01/12/2026 \\
+\reporow
+\textbf{Release tag}   & \code{v1.0}\taglink \\
+\end{tabular}
+
+% =====================================================================
+\section{Executive Summary}
+% =====================================================================
+We built \textbf{mlc}, a compiler written in C11 for \textbf{Mini-Lang}, a small statically
+typed imperative language with \code{int} and \code{bool} variables, arithmetic, relational
+and logical expressions, \code{if}/\code{else}, \code{while}, nested block scopes and
+\code{print}. The compiler translates a \code{.src} file through four phases (lexical
+analysis, LL(1) parsing, semantic analysis and code generation) into
+\textbf{Three-Address Code (TAC)}, and a separate program, \textbf{mlrun}, interprets the
+TAC. The whole pipeline works end-to-end: \code{make} builds both tools with no external
+dependencies, \code{scripts/compile.sh prog.src -o prog.tac} compiles,
+\code{scripts/run.sh prog.tac} executes, and \code{scripts/minilang.sh prog.src out/} does
+both while saving the artifact of every stage (\code{tokens.json}, \code{ast.json},
+\code{semantic.json}, \code{program.tac}, \code{output.txt}).
+
+\textbf{Evidence of correctness.} \code{make test} runs \textbf{17/17 end-to-end tests
+passing} (4 basic, 4 control-flow, 3 semantic-error, 1 syntax-error, 1 lexical-error,
+3 integration and 1 runtime-error test, so 6 of the 17 are negative tests) and
+\textbf{20/20 unit tests passing} (71 individual checks across lexer, parser, semantic
+analyzer, code generator and VM). Every end-to-end test compares the exact emitted TAC, the
+program output and, for negative tests, the exact diagnostics including line and column.
+The expected outputs of the integration programs were computed independently with a Python
+reference rather than copied from the compiler. In addition, the tools were run under
+AddressSanitizer/UndefinedBehaviorSanitizer and Valgrind (no memory errors), and
+\code{scripts/fuzz.sh} compiled and ran hundreds of random inputs (random character streams
+and randomly generated well-typed programs) without a crash.
+
+\textbf{Key artifacts:} \code{README.md} (build, usage, instruction set, worked examples),
+\code{docs/language-spec.md} (tokens, grammar, typing rules, semantics), \code{tests/}
+(programs and expected results), \code{scripts/} (\code{compile.sh}, \code{run.sh},
+\code{minilang.sh}, \code{run\_tests.sh}, \code{ci.yml}), and
+\code{docs/design-diagram.png}.
+
+% =====================================================================
+\section{Problem Framing \& Scope Control (Identify)}
+% =====================================================================
+A compiler is a textbook \emph{complex engineering problem} in the sense of the ABET SO1
+rubric: it has many component parts (five cooperating modules), the parts are coupled by
+contracts that can silently drift (token kinds, AST shape, type annotations, IR format), and
+it spans several areas of the course: regular languages (scanner), context-free grammars
+(parser), attribute/typing rules (semantic analysis) and an abstract machine (interpreter).
+The core difficulty is not any single phase but keeping all of them consistent so that a
+program that is accepted is also translated and executed correctly.
+
+\subsection{Language scope}
+
+{\small
+\begin{longtable}{@{}L{0.18\textwidth}L{0.40\textwidth}L{0.36\textwidth}@{}}
+\toprule
+\textbf{Feature} & \textbf{Supported} & \textbf{Notes} \\
+\midrule
+\endhead
+Types        & \code{int} (32-bit signed), \code{bool}               & no implicit conversion between them \\
+Declarations & \code{int x;}, \code{bool ok = true;}, \code{int a, b = 2;} & default value 0 / false \\
+Assignment   & \code{x = expr;}                                      & types must match \\
+Arithmetic   & \code{+ - * / \%}, unary \code{-}                     & \code{\%} is an extension of the minimum set \\
+Relational   & \code{< <= > >= == !=}                                & \code{==}/\code{!=} also compare bools \\
+Logical      & \code{\&\& || !}                                      & short-circuit evaluation \\
+Conditionals & \code{if (c) \{…\} else \{…\}}, \code{else if}        & condition must be \code{bool} \\
+Loops        & \code{while (c) \{…\}}                                & condition must be \code{bool} \\
+Blocks       & \code{\{ … \}}                                        & each block is a new scope; shadowing allowed \\
+Output       & \code{print(expr);}                                   & prints int, or bool as \code{true}/\code{false} \\
+Comments     & \code{// …}, \code{/* … */}                           & \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Non-goals}
+Functions, arrays, strings, floating point, input statements,
+\code{for}/\code{break}/\code{continue}, object orientation, exceptions, and any
+optimisation of the generated code (SSA, register allocation, constant folding). These were
+excluded explicitly by the project statement or because they add effort without adding
+evidence of the course concepts.
+
+\subsection{Constraints and assumptions}
+\begin{itemize}
+  \item \textbf{Platform:} any POSIX system with a C11 compiler and \code{make}; developed
+        and tested on Ubuntu 24.04 (x86-64) with GCC 13.3 and Clang 18. No third-party
+        libraries or generator tools (no Flex/Bison), so the scanner and parser show the
+        theory directly.
+  \item \textbf{Grammar frozen} at the start of integration (see
+        \code{docs/language-spec.md}): changes after that point required updating the spec,
+        the unit tests and the expected outputs in the same commit.
+  \item \textbf{Integers} are 32-bit two's complement with wrap-around; division truncates
+        toward zero.
+  \item All artifacts are in English; the live demo may be in Spanish.
+\end{itemize}
+
+\subsection{Risks and mitigations}
+
+{\small
+\begin{longtable}{@{}L{0.33\textwidth}L{0.22\textwidth}L{0.39\textwidth}@{}}
+\toprule
+\textbf{Risk} & \textbf{Impact} & \textbf{Mitigation} \\
+\midrule
+\endhead
+Token drift between scanner and parser (a token kind renamed or added in one place only)
+  & parser rejects valid programs
+  & single \code{TokenKind} enum in \code{lexer.h} used by both; unit test pinning the token
+    stream of a sample statement \\
+Semantic corner cases (shadowing, self-reference in initialisers, error cascades)
+  & wrong acceptance or a flood of messages
+  & explicit rules R1--R5; \code{TYPE\_ERROR} absorbs errors; dedicated negative tests 09--11 \\
+Name clashes between user variables and compiler temporaries (\code{t1})
+  & silent wrong results
+  & analyzer assigns unique \emph{storage} names (\code{t1.1}, \code{x.1}); test 16 \\
+Short-circuit semantics lost in code generation
+  & runtime errors in valid programs
+  & jumping-code scheme; test 08 would crash with a division by zero if \code{\&\&} were
+    evaluated eagerly \\
+Runtime design (undefined variables, infinite loops, division by zero)
+  & crashes or hangs during the demo
+  & VM checks every read, has a step limit and reports errors with exit status 3; test 17 \\
+Divergence between documentation and behaviour
+  & lost points, confusion
+  & README examples are copied from real compiler output; CI runs every test on every push \\
+\bottomrule
+\end{longtable}
+}
+
+% =====================================================================
+\section{Solution Design \& Justification (Formulate)}
+% =====================================================================
+\subsection{Architecture overview}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/design-diagram.png}
+  \caption{Compiler pipeline, data exchanged between phases, per-stage artifacts and error kinds.}
+\end{figure}
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+source.src ─► lexer ─► parser ─► semantics ─► codegen ─► program.tac ─► mlrun ─► output
+            Token[]     AST     annotated AST    TAC (text)            TAC VM
+                                + symbol table
+\end{lstlisting}
+
+The compiler (\code{mlc}) and the interpreter (\code{mlrun}) are two separate executables
+that communicate only through the textual \code{.tac} file. This keeps the IR honest:
+anything the VM needs must be in the documented instruction set, and hand-written TAC (such
+as the examples in the project statement) can be executed directly.
+
+\subsection{Module interfaces}
+
+\textbf{Tokens (\code{src/lexer/lexer.h}).} \code{Token \{ kind, lexeme, value, line, col \}}.
+Kinds: 8 keywords, \code{IDENTIFIER}, \code{NUMBER}, 15 operators
+(\code{+ - * / \% < <= > >= == != \&\& || ! =}), 6 delimiters and \code{EOF}. Contract: the
+array always ends with exactly one \code{EOF} token, so the parser never reads past the end.
+For \code{x = 1;} the scanner produces
+\code{(IDENTIFIER,"x",1:1) (ASSIGN,"=",1:3) (NUMBER,"1",1:5) (SEMICOLON,";",1:6) (EOF)}.
+
+\textbf{AST (\code{src/parser/ast.h}).} One node type with a \code{kind} tag: expression
+kinds \code{IntegerLiteral, BooleanLiteral, Variable, UnaryOp, BinaryOp} and statement kinds
+\code{Program, Block, Declaration, Assignment, If, While, Print}. Snippet produced by
+\code{mlc --tree} for \code{sum = sum + x;}:
+
+\begin{lstlisting}
+|-- Assignment sum
+|   `-- value: BinaryOp '+' : int
+|       |-- Variable sum : int
+|       `-- Variable x : int
+\end{lstlisting}
+
+\textbf{Symbol table (\code{src/semantics/semantic.h}).}
+\code{Symbol \{ name, storage, type, scopeDepth, line, col \}}. It is written to
+\code{semantic.json}:
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{"status": "PASSED",
+ "errors": {"undeclaredVariables": 0, "duplicateDeclarations": 0,
+            "typeErrors": 0, "invalidConditions": 0},
+ "symbolTable": [
+   {"name": "x",   "storage": "x",   "type": "int",  "scopeDepth": 1, "line": 1, "col": 5},
+   {"name": "sum", "storage": "sum", "type": "int",  "scopeDepth": 1, "line": 2, "col": 5},
+   {"name": "ok",  "storage": "ok",  "type": "bool", "scopeDepth": 1, "line": 3, "col": 6}]}
+\end{lstlisting}
+
+\textbf{IR (\code{src/ir/tac.h}).} Thirteen instruction forms, listed in Appendix~B.
+Operands are variables, temporaries \code{t1, t2, …}, integer constants or
+\code{true}/\code{false}; labels are \code{L1, L2, …}.
+
+\subsection{Design choices and trade-offs}
+
+\textbf{TAC vs.\ bytecode.} We chose textual TAC. It is the representation used in the
+course slides, it is readable by humans (each line is one operation with at most three
+addresses), so the output of code generation can be reviewed and diffed directly in tests,
+and it maps one-to-one onto the AST. A stack bytecode would be more compact and faster to
+interpret, but its output is harder to inspect, and speed is not a goal of this project. The
+interpreter still gets most of the speed back by \emph{linking} the program once before
+running it: every label is resolved to an instruction index and every variable name to a
+slot number, so the execute loop never does a string lookup.
+
+\textbf{Control-flow representation.} Control flow is expressed only with labels and
+(conditional) jumps, in the style of Aho, Lam, Sethi and Ullman. Conditions are compiled as
+\emph{jumping code}: \code{gen\_cond(e, T, F)} emits code that jumps to label \code{T} when
+\code{e} is true and to \code{F} when false, where either label may be ``fall through''. This
+gives short-circuit \code{\&\&}/\code{||} for free, avoids materialising booleans in
+conditions, and lets relational tests become a single \code{ifFalse a < b goto L}
+instruction. A side effect is that the code is naturally split into basic blocks (each label
+starts one, each jump ends one), which a later optimiser could use.
+
+\textbf{Type system and codegen.} The type system is deliberately strict: no implicit
+conversion between \code{int} and \code{bool}, conditions must be \code{bool}, and
+\code{==}/\code{!=} require both sides to have the same type. Because code generation only
+runs on programs that type-check, it never inspects values at run time to decide what to do;
+it uses the static type for two decisions: \code{print} vs.\ \code{printb}, and whether
+\code{\&\&}/\code{||} need jumping code. Booleans are stored as 0/1, so the VM needs only one
+kind of value.
+
+\textbf{Scopes and storage names.} Block scoping with shadowing is implemented with a stack
+of scopes. Because TAC has a single flat namespace, the analyzer gives every declaration a
+unique \emph{storage} name (\code{x}, then \code{x.1}, \code{x.2} for shadowing
+declarations; user variables called like temporaries become \code{t1.1}). The dot cannot
+appear in a source identifier, so the renaming can never clash.
+
+\textbf{Error-handling strategy.} All diagnostics share the format
+\code{file:line:col: <phase> error: <message>}, the format used by GCC and Clang, so editors
+can jump to the location. Each phase reports all of its errors and the pipeline stops after
+the first phase that reported any, so the code generator only ever sees valid input
+(``fail fast'' between phases, but ``report many'' within a phase). The parser recovers in
+\emph{panic mode}: it skips to the next \code{;}, \code{\}} or statement keyword. It also has
+one \emph{phrase-level} repair: if a \code{;} is missing and the next token starts a new
+line, it reports the error at the end of the previous line and continues as if the \code{;}
+were there. The semantic analyzer assigns the internal type \code{error} to an ill-typed
+expression and accepts it everywhere afterwards, so one mistake produces exactly one
+message.
+
+% =====================================================================
+\section{Implementation Highlights}
+% =====================================================================
+\subsection{Reused and implemented components}
+The project statement assumes that the parser and semantic analyzer from the third partial
+exam are reused. We reused their design: the same LL(1) grammar and the same typing and
+scope rules. The C versions in \code{src/parser} and \code{src/semantics} re-implement that
+grammar and those rules, so that all phases share one AST and one build. The components implemented for the
+final integration are the scanner, the TAC instruction set with its reader and writer, the
+code generator, the TAC interpreter, the compiler driver, and the test harness and scripts.
+In total the project has about 3,200 lines of C (about 370 of them unit tests) and about 200
+lines of shell scripts.
+
+\subsection{Key algorithms and patterns}
+
+\textbf{Scanner as a DFA.} \code{next\_token()} is a hand-coded deterministic automaton: the
+first character selects a state (identifier, number, operator); identifiers and numbers loop
+while the character class allows; two-character operators are recognised with one character
+of look-ahead before the one-character table (maximal munch). Keywords are recognised by
+looking up each identifier lexeme in a keyword table, which keeps the automaton small.
+
+\textbf{LL(1) recursive descent.} Each non-terminal is one C function. The six binary
+precedence levels are table-driven: \code{parse\_level(p, i)} parses level \code{i+1}
+operands in a loop, which builds left-leaning trees and therefore gives left associativity
+(\code{20 - 5 - 3} becomes \code{(20 - 5) - 3}). Recovery uses
+\code{setjmp}/\code{longjmp}: every statement installs a recovery point, a syntax error jumps
+back to it, and the parser resynchronises.
+
+\textbf{Expression code generation.} \code{gen\_value(e)} is a post-order traversal: it
+generates the operands first, then emits \code{tK := a op b} with a fresh temporary and
+returns \code{tK} as the operand of the parent. Literals and variables generate no code;
+they are returned directly as operands.
+
+\textbf{Short-circuit logic and branching.} The heart of the code generator, abridged from
+\code{src/ir/codegen.c}:
+
+\begin{lstlisting}[style=c]
+/* Jumping code: go to t if e is true, to f if e is false (FALL = next). */
+static void gen_cond(Gen *g, const Ast *e, int t, int f) {
+    if (e->kind == AST_UNARY && e->op == OP_NOT) {
+        gen_cond(g, e->left, f, t);           /* !e: swap the exits     */
+        return;
+    }
+    if (e->kind == AST_BINARY && e->op == OP_AND) {
+        /* left false => whole && false: right operand is skipped       */
+        int lf = f != FALL ? f : new_label(g);
+        gen_cond(g, e->left, FALL, lf);
+        gen_cond(g, e->right, t, f);
+        if (f == FALL) emit_label(g, lf);
+        return;
+    }
+    if (e->kind == AST_BINARY && e->op == OP_OR) {
+        /* left true => whole || true: right operand is skipped         */
+        int lt = t != FALL ? t : new_label(g);
+        gen_cond(g, e->left, lt, FALL);
+        gen_cond(g, e->right, t, f);
+        if (t == FALL) emit_label(g, lt);
+        return;
+    }
+    /* relational or bool value: one (ifFalse) a rel b goto L ...       */
+}
+\end{lstlisting}
+
+\textbf{Looping.} \code{while (c) S} becomes
+\code{Lbegin: <c, false $\rightarrow$ Lend>; S; goto Lbegin; Lend:}, and
+\code{if (c) S1 else S2} becomes
+\code{<c, false $\rightarrow$ Lelse>; S1; goto Lend; Lelse: S2; Lend:}. Both are generated by
+structural recursion, so arbitrarily nested statements need no special handling.
+
+\textbf{Interpreter.} \code{mlrun} parses the text into the same \code{TacInstr} array used
+by the generator, links it (labels to indices, names to slots, rejecting duplicate or
+undefined labels), then runs a classic fetch--decode--execute loop with a program counter.
+Arithmetic is done in 64 bits and wrapped to 32 bits, which avoids undefined behaviour in C
+on overflow.
+
+\subsection{Cross-module invariants}
+\begin{enumerate}
+  \item The token array ends with exactly one \code{EOF}; the parser never advances past it.
+  \item The parser leaves \code{type = UNKNOWN} and \code{storage = NULL}; after a successful
+        semantic pass every expression has \code{type $\in$ \{int, bool\}} and every variable
+        reference, assignment and declaration has a non-null, unique \code{storage}.
+  \item Code generation is called only when lexical, syntax and semantic error counts are
+        all zero.
+  \item Every label used by a jump is emitted exactly once; temporaries are written once,
+        before they are read (single assignment).
+  \item \code{src/ir/tac.h} is the only interface shared by \code{mlc} and \code{mlrun};
+        \code{tac\_read(tac\_write(P))} gives back \code{P}.
+\end{enumerate}
+These invariants are what the unit tests pin down (Section~5).
+
+% =====================================================================
+\section{Testing Strategy \& Result Interpretation (Evaluate solutions)}
+% =====================================================================
+\subsection{Test plan}
+\begin{itemize}
+  \item \textbf{Unit tests} (\code{tests/unit/unit\_tests.c}, 20 tests, 71 checks) exercise
+        each module through its header only: token kinds, positions and comments; precedence,
+        associativity and recovery in the parser; error counters, absence of cascades and
+        storage renaming in the analyzer; the exact TAC for the assignment, if/else and while
+        examples of the project statement; short-circuit ordering; and the VM on hand-written
+        TAC, including runtime and load errors.
+  \item \textbf{End-to-end tests} (\code{scripts/run\_tests.sh}, 17 programs) run the real
+        executables and compare the exact TAC (\code{.tac}), the program output
+        (\code{.out}), the exact compiler diagnostics for negative tests (\code{.cerr}), or
+        the runtime error (\code{.rerr}).
+  \item \textbf{Robustness checks} (run before the release): all tests under
+        AddressSanitizer + UBSan and Valgrind; \code{scripts/fuzz.sh 300} feeds 300 random
+        character streams to \code{mlc} (it must never crash) and compiles and runs 300
+        randomly generated well-typed programs (seeds 1--300,
+        \code{tests/fuzz/gen\_programs.py}).
+  \item \textbf{Coverage goals:} every token kind, every grammar production, every semantic
+        rule R1--R5 in both its passing and failing form, every TAC instruction, and every
+        error-reporting path in at least one test.
+\end{itemize}
+
+\subsection{Test suite summary}
+
+{\small
+\begin{longtable}{@{}L{0.05\textwidth}L{0.22\textwidth}L{0.15\textwidth}L{0.37\textwidth}L{0.08\textwidth}@{}}
+\toprule
+\textbf{\#} & \textbf{Test} & \textbf{Category} & \textbf{Expected} & \textbf{Result} \\
+\midrule
+\endhead
+01 & declarations        & basic          & defaults 0/false, initialisers                 & PASS \\
+02 & arithmetic          & basic          & \code{14 20 4 1 5} (precedence)                & PASS \\
+03 & associativity       & basic          & \code{12 5 2 7 -3 -1 -2147483648}              & PASS \\
+04 & booleans            & basic          & 9 bool results, \code{\&\&} before \code{||}   & PASS \\
+05 & if\_else            & control flow   & \code{1 200 300 10}                            & PASS \\
+06 & while\_sum          & control flow   & \code{6} (program from the slides)             & PASS \\
+07 & nested\_loops       & control flow   & \code{1 4 9 16 6}                              & PASS \\
+08 & short\_circuit      & control flow   & \code{0 2 false 2}, no division by zero        & PASS \\
+09 & err\_undeclared     & semantic error & 2 errors: \code{y} at 4:1, \code{z} at 5:7     & PASS \\
+10 & err\_type\_mismatch & semantic error & 4 errors (assign ×2, operand, condition)       & PASS \\
+11 & err\_scope\_duplicate & semantic error & duplicate \code{x}, \code{inner} out of scope, \code{k} in own initialiser & PASS \\
+12 & err\_syntax         & syntax error   & 4 errors reported in one run                   & PASS \\
+13 & err\_lexical        & lexical error  & \code{\&}, \code{12abc}, \code{99999999999}, \code{@} & PASS \\
+14 & int\_primes         & integration    & 15 primes below 50, then \code{15}             & PASS \\
+15 & int\_fib\_gcd       & integration    & 12 Fibonacci numbers, \code{21}, \code{111}, \code{true} & PASS \\
+16 & int\_scopes         & integration    & \code{2 true 102 1 105}                        & PASS \\
+17 & runtime\_div\_zero  & runtime error  & \code{20 30 60}, then division-by-zero error   & PASS \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{Totals:} 17/17 end-to-end and 20/20 unit tests pass. The project requires at least 4
+basic, 4 control-flow, 2 semantic-error and 2 integration tests; we have 4, 4, 3 and 3, plus
+3 additional negative tests (syntax, lexical and runtime errors).
+
+\textbf{Failures found during development and their fixes.} (1) The first version of the
+parser recovery lost the statement that followed a missing \code{;}, because panic mode
+skipped up to the \emph{next} \code{;}; the unit test ``panic-mode recovery'' expected 3
+errors and got 2. We added phrase-level recovery (insert the \code{;} when the next token is
+on a new line), and the test now passes. (2) Missing-\code{;} errors were first reported at
+the start of the \emph{next} line, which is confusing; they are now reported right after the
+last token of the statement (\code{12\_err\_syntax.src:2:6}). (3) Diagnostics such as
+``cannot assign a int value'' were reworded to ``a value of type int''.
+
+\subsection{Representative transcript}
+Source (\code{tests/06\_while\_sum.src}, the example from the course slides)
+$\rightarrow$ emitted TAC $\rightarrow$ runner output:
+
+\begin{lstlisting}
+int x; int sum; bool ok;           |      decl int x
+x = 1;                             |      decl int sum
+sum = 0;                           |      decl bool ok
+while (x <= 3) {                   |      x := 1
+  sum = sum + x;                   |      sum := 0
+  x = x + 1;                       |  L1:
+}                                  |      ifFalse x <= 3 goto L2
+ok = sum == 6;                     |      t1 := sum + x
+if (ok) { print(sum); }            |      sum := t1
+else    { print(0);   }            |      t2 := x + 1
+                                   |      x := t2
+                                   |      goto L1
+                                   |  L2:
+                                   |      t3 := sum == 6
+                                   |      ok := t3
+                                   |      ifFalse ok goto L3
+                                   |      print sum
+                                   |      goto L4
+                                   |  L3:
+                                   |      print 0
+                                   |  L4:
+                                   |      halt
+$ scripts/run.sh tests/06_while_sum.tac --vars
+6
+--- final variable values ---
+x = 4
+sum = 6
+ok = true
+t1 = 6
+t2 = 4
+t3 = 1
+\end{lstlisting}
+
+Expected output \code{6}, actual output \code{6} (temporaries have no declared type, so
+\code{t3} is shown as 1). The loop runs three times (\code{x} = 1, 2, 3) and exits when
+\code{x <= 3} becomes false with \code{x = 4}.
+
+A negative example (\code{tests/09\_err\_undeclared.src}):
+
+\begin{lstlisting}
+$ bin/mlc tests/09_err_undeclared.src
+tests/09_err_undeclared.src:4:1: semantic error: undeclared variable 'y'
+    (declare it first, e.g. 'int y;')
+tests/09_err_undeclared.src:5:7: semantic error: undeclared variable 'z'
+    (declare it first, e.g. 'int z;')
+tests/09_err_undeclared.src: compilation failed: 2 semantic error(s)
+$ echo $?
+1
+\end{lstlisting}
+
+\subsection{Edge cases considered}
+\begin{itemize}
+  \item \textbf{Precedence:} \code{x + y * 4 = 14}; \code{!(a < b) || b == 9 \&\& a > 6}
+        parses as \code{… || (… \&\& …)}.
+  \item \textbf{Associativity:} \code{20 - 5 - 3 = 12}, \code{100 / 10 / 2 = 5}.
+  \item \textbf{Integer semantics:} \code{7 / -2 = -3}, \code{-7 \% 3 = -1},
+        \code{2147483647 + 1 = -2147483648}, literal \code{99999999999} rejected by the
+        scanner.
+  \item \textbf{Undeclared identifiers} in expressions and as assignment targets; a variable
+        used in its own initialiser; a block-local variable used after its block.
+  \item \textbf{Type mismatches} in assignments, initialisers, operands and conditions;
+        comparison of \code{int} with \code{bool}.
+  \item \textbf{Scopes:} shadowing with a different type, variables re-initialised on every
+        loop iteration, user variable named \code{t1}.
+  \item \textbf{Short-circuit:} \code{d != 0 \&\& n / d > 1} with \code{d = 0}, both in a
+        condition and stored in a variable.
+\end{itemize}
+
+\subsection{What the results mean}
+Every requirement in the project statement is covered by at least one passing test, and each
+negative test checks the exact message and position, not only that the compiler failed.
+Together with the sanitizer runs and random testing, this gives us high confidence that
+(a)~valid programs within the documented subset are translated and executed correctly, and
+(b)~invalid programs are rejected with a useful message and no crash. The remaining risks are
+in combinations of features that no test combines, which the random generator only partly
+covers because it checks for crashes, not for correct output. Known limitations: runtime
+errors point to the TAC line, not the source line; the generated code is not optimised (one
+temporary per operator); and partially built AST nodes are not freed when the parser stops on
+syntax errors (the process exits right afterwards, so this has no visible effect).
+
+% =====================================================================
+\section{Application of Tools \& Engineering Practice (Apply resources)}
+% =====================================================================
+\textbf{Tooling.} C11 with GCC 13.3 and Clang 18; GNU Make 4.3 with automatic header
+dependencies (\code{-MMD -MP}); everything compiles with
+\code{-Wall -Wextra -Wpedantic -Werror}. Command-line tools: \code{mlc} (with
+\code{--emit-dir}, \code{--stage}, \code{--tree}, \code{--summary}) and \code{mlrun} (with
+\code{--trace}, \code{--vars}, \code{--max-steps}). Valgrind and GCC's AddressSanitizer/UBSan
+for memory and undefined-behaviour checks; Python 3 only to compute independent expected
+outputs.
+
+\textbf{Automation.} \code{make test} runs everything;
+\code{scripts/run\_tests.sh [-v] [filter]} runs the end-to-end suite and prints a unified
+diff for any mismatch; \code{scripts/run\_tests.sh --update} regenerates expected TAC and
+diagnostics after an intentional change, but never the expected program output, which is
+treated as the specification. The GitHub Actions workflow \code{.github/workflows/ci.yml}
+(a copy is kept at \code{scripts/ci.yml}, as in the recommended layout) builds with both GCC
+and Clang and runs both test suites on every push and pull request, uploading
+\code{tests/out/} when a test fails. There is no randomness in the compiler, so results are
+reproducible bit for bit; the program generator used for robustness testing takes an
+explicit seed (\code{python3 tests/fuzz/gen\_programs.py <seed>}).
+
+\textbf{Version control.} Git, one commit per pipeline phase so that history mirrors the
+architecture: build system $\rightarrow$ lexer $\rightarrow$ parser $\rightarrow$ semantic
+analyzer $\rightarrow$ IR and code generator $\rightarrow$ VM and driver $\rightarrow$ tests
+and CI $\rightarrow$ documentation. The release is the annotated tag \code{v1.0}.
+
+\textbf{Team process.} The four team members (Lucas Dutra Justino, Maylin Espinosa
+Andrade, Maximiliano Carmona Canales and Sarahi Juárez García) split the work by pipeline
+component, following the roles of the project statement, and each member presents the
+component they worked on (Section~8):
+
+{\small
+\begin{longtable}{@{}L{0.30\textwidth}L{0.64\textwidth}@{}}
+\toprule
+\textbf{Role} & \textbf{Main responsibility} \\
+\midrule
+\endhead
+Driver, VM and Build/CI & \code{src/main.c} (connects the stages), \code{src/runtime}, TAC reader, Makefile, scripts, CI workflow, release tag \\
+Lexical analysis        & \code{src/lexer}, token definitions, lexical diagnostics \\
+Syntax analysis         & \code{src/parser}, AST, error recovery \\
+Semantics and codegen   & \code{src/semantics}, \code{src/ir/codegen.c}, TAC design \\
+Docs and testing (shared) & README, language spec, tests, report \\
+\bottomrule
+\end{longtable}
+}
+
+% =====================================================================
+\section{Code Quality \& Documentation}
+% =====================================================================
+\textbf{Layout and rationale.} One directory per phase under \code{src/} (\code{lexer},
+\code{parser}, \code{semantics}, \code{ir}, \code{runtime}, \code{common}), each with a header
+that is the module's only public interface; tests under \code{tests/} (one file per
+expectation type), scripts under \code{scripts/}, documentation under \code{docs/}. The
+layout follows the one recommended in the project statement, so a reader can find the code
+for a stage from the pipeline diagram.
+
+\textbf{Documentation assets.} \code{README.md} (quick start, CLI reference, module overview,
+instruction set, four worked examples, error handling, test table, limitations, extension
+guide); \code{docs/language-spec.md} (token table, EBNF grammar, precedence table, typing
+rules, dynamic semantics, TAC summary, diagnostics); \code{docs/design-diagram.svg/.png}; and
+a header comment in every source file explaining its role and contract.
+
+\textbf{Style and conventions.} C11, four-space indentation, \code{snake\_case} functions,
+\code{UPPER\_CASE} enum constants with a module prefix (\code{TOK\_}, \code{AST\_},
+\code{TAC\_}), one-line comments for intent rather than mechanics, no global mutable state
+except the source file name used in diagnostics, and allocation helpers (\code{xmalloc},
+\code{xstrdup}) that abort on out-of-memory so callers never deal with \code{NULL}. Example
+(\code{src/semantics/semantic.c}, rule R5):
+
+\begin{lstlisting}[style=c]
+/* R5: the condition of if/while must have type bool. An expression that
+ * already produced an error has TYPE_ERROR and is not reported again. */
+static void check_condition(Analyzer *a, Ast *cond, const char *keyword) {
+    Type t = check_expr(a, cond);
+    if (t != TYPE_BOOL && t != TYPE_ERROR) {
+        diag_error("semantic", cond->line, cond->col,
+                   "condition of '%s' must be bool, but it is %s "
+                   "(hint: compare it, e.g. 'x != 0')",
+                   keyword, type_name(t));
+        a->res->bad_conditions++;
+    }
+}
+\end{lstlisting}
+
+\textbf{Maintainability: adding a \code{for} loop.} (1) Lexer: add \code{TOK\_FOR} and the
+keyword entry. (2) Parser/AST: add \code{AST\_FOR} with init, condition, step and body, and a
+\code{parse\_for()} function. (3) Semantics: open a scope for the init declaration and apply
+rule R5 to the condition. (4) Codegen: emit
+\code{init; Lbegin: <cond, false $\rightarrow$ Lend>; body; step; goto Lbegin; Lend:}.
+(5) Tests: add a \code{.src} and \code{.out}, run \code{run\_tests.sh --update}, and review
+the generated \code{.tac}. The TAC format and the interpreter do not change, which shows that
+the IR boundary isolates the front end from the back end.
+
+% =====================================================================
+\section{Demonstration Plan (Presentation Readiness)}
+% =====================================================================
+Total 8--10 minutes. Presenter 1 covers the driver and the VM and types the commands during
+the demo; Presenters 2, 3 and 4 cover the lexer, the parser, and the semantic analyzer with
+code generation. When a stage's output appears in the demo, the member who worked on that
+stage explains it.
+
+{\small
+\begin{longtable}{@{}L{0.13\textwidth}L{0.17\textwidth}L{0.64\textwidth}@{}}
+\toprule
+\textbf{Time} & \textbf{Presenter} & \textbf{Content} \\
+\midrule
+\endhead
+0:00--1:00 & Presenter 1 & What a compiler is; the pipeline diagram and how \code{main.c} connects the five stages. \\
+1:00--2:00 & Presenter 2 & The Mini-Lang language and the lexer (regular expressions $\rightarrow$ DFA). \\
+2:00--3:00 & Presenter 3 & The LL(1) grammar, recursive descent and the AST. \\
+3:00--4:00 & Presenter 4 & Scopes, symbol table, typing rules R1--R5 and TAC generation with jumping code. \\
+4:00--4:30 & Presenter 1 & The TAC virtual machine. \\
+4:30--7:30 & all &
+  \textbf{Live demo 1 (valid program):} \code{make \&\& make test} (20/20 and 17/17), then
+  \code{bin/mlc --tree --summary tests/06\_while\_sum.src -o suma.tac}: Presenter 3 explains
+  the tree, Presenter 4 the types and the semantic summary; \code{cat suma.tac} and
+  \code{bin/mlrun suma.tac} print \code{6}.\newline
+  \textbf{Live demo 2 (semantic error):} a program that assigns an \code{int} to a
+  \code{bool} and prints an undeclared variable; the compiler reports both errors with line
+  and column and generates no code.\newline
+  \textbf{Failure demo:} one error per stage, a stray \code{@} (lexical error at 2:8) and a
+  missing \code{;} (syntax error at 2:6), to show that each diagnostic names the phase, the
+  position and what was expected. \\
+7:30--8:30 & all & Evidence of correctness (unit, end-to-end and negative tests), lessons learned and limitations. \\
+8:30--10:00 & all & Questions. \\
+\bottomrule
+\end{longtable}
+}
+
+Backup: if the live environment fails, the same commands and their output are recorded in
+\code{docs/report/demo-transcript.txt}.
+
+% =====================================================================
+\section{Reproducibility Appendix (Required)}
+% =====================================================================
+\textbf{Exact commands} (copy and paste):
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+git clone <repository URL> minilang && cd minilang
+git checkout v1.0
+make                       # builds bin/mlc and bin/mlrun
+make test                  # unit tests + end-to-end tests; must print 20/20 and 17/17
+
+# compile and run one program
+bin/mlc tests/06_while_sum.src -o out.tac
+bin/mlrun out.tac          # prints 6
+
+# keep every stage's artifact
+scripts/minilang.sh tests/14_int_primes.src build/primes
+ls build/primes            # ast.json output.txt program.tac semantic.json tokens.json
+
+# compare one test by hand
+bin/mlc tests/15_int_fib_gcd.src -o /tmp/f.tac && diff tests/15_int_fib_gcd.tac /tmp/f.tac
+bin/mlrun /tmp/f.tac | diff tests/15_int_fib_gcd.out -
+\end{lstlisting}
+
+\textbf{Environment used for the reported results:} Ubuntu 24.04.5 LTS, Linux x86-64;
+GCC 13.3.0 and Clang 18; GNU Make 4.3; GNU bash 5.2; Git 2.43. No other dependencies. It
+should also build on macOS with Xcode command-line tools and on Windows under WSL.
+
+\textbf{Inputs and expected outputs:} \code{tests/*.src} are the inputs. Next to each:
+\code{.tac} (expected TAC), \code{.out} (expected program output), \code{.cerr} (expected
+compiler diagnostics) and \code{.rerr} (expected runtime error). Actual results are written
+to \code{tests/out/}, and differences are shown as unified diffs (\code{tests/out/*.diff}).
+
+\textbf{Release tag:} \code{v1.0}\taglink.
+
+% =====================================================================
+\section{References}
+% =====================================================================
+\begin{enumerate}
+  \item A.~V. Aho, M.~S. Lam, R. Sethi, J.~D. Ullman. \emph{Compilers: Principles,
+        Techniques, and Tools}, 2nd ed. Pearson, 2006. Chapters 3 (lexical analysis), 4.4
+        (recursive-descent parsing and error recovery), 6.2 and 6.6 (three-address code and
+        jumping code for boolean expressions).
+  \item M. Sipser. \emph{Introduction to the Theory of Computation}, 3rd ed. Cengage, 2012.
+        Chapters 1--2 (regular and context-free languages).
+  \item R. Nystrom. \emph{Crafting Interpreters}. Genever Benning, 2021. Panic-mode error
+        recovery and the design of interpreter loops.
+  \item Course material: ``Proyecto 2026'' slides and ``From Source to Execution: Building a
+        Complete Mini-Language Compiler'' project statement, Theory of Computation, UDLAP.
+  \item ABET Student Outcome 1 rubric, School of Engineering, UDLAP.
+\end{enumerate}
+
+% =====================================================================
+%  Appendices
+% =====================================================================
+\section*{Appendix A. Full grammar (EBNF)}
+\addcontentsline{toc}{section}{Appendix A. Full grammar (EBNF)}
+
+\begin{lstlisting}
+program     = { statement } EOF ;
+statement   = declaration | assignment | if_stmt | while_stmt | print_stmt | block ;
+declaration = type declarator { "," declarator } ";" ;
+declarator  = IDENTIFIER [ "=" expression ] ;
+type        = "int" | "bool" ;
+assignment  = IDENTIFIER "=" expression ";" ;
+if_stmt     = "if" "(" expression ")" block [ "else" ( block | if_stmt ) ] ;
+while_stmt  = "while" "(" expression ")" block ;
+print_stmt  = "print" "(" expression ")" ";" ;
+block       = "{" { statement } "}" ;
+expression  = or_expr ;
+or_expr     = and_expr   { "||" and_expr } ;
+and_expr    = equality   { "&&" equality } ;
+equality    = relational { ( "==" | "!=" ) relational } ;
+relational  = additive   { ( "<" | "<=" | ">" | ">=" ) additive } ;
+additive    = term       { ( "+" | "-" ) term } ;
+term        = unary      { ( "*" | "/" | "%" ) unary } ;
+unary       = ( "!" | "-" ) unary | primary ;
+primary     = NUMBER | "true" | "false" | IDENTIFIER | "(" expression ")" ;
+\end{lstlisting}
+
+\section*{Appendix B. TAC instruction catalog}
+\addcontentsline{toc}{section}{Appendix B. TAC instruction catalog}
+
+{\small
+\begin{longtable}{@{}L{0.30\textwidth}L{0.38\textwidth}L{0.26\textwidth}@{}}
+\toprule
+\textbf{Instruction} & \textbf{Semantics} & \textbf{Generated for} \\
+\midrule
+\endhead
+\code{decl int x} / \code{decl bool x} & \code{x $\leftarrow$ 0} (type recorded for debugging) & declarations \\
+\code{x := a}                  & \code{x $\leftarrow$ a}                              & assignments, initialisers, bool results \\
+\code{x := a op b}             & \code{x $\leftarrow$ a op b}; relational results are 0/1; \code{/} and \code{\%} by zero is a runtime error & binary operators \\
+\code{x := - a}, \code{x := ! a} & negation, logical not                              & unary operators \\
+\code{goto L}                  & \code{pc $\leftarrow$ L}                             & end of then-part, end of loop body \\
+\code{if a goto L}             & if \code{a $\neq$ 0} then \code{pc $\leftarrow$ L}   & \code{||} on bool variables \\
+\code{ifFalse a goto L}        & if \code{a = 0} then \code{pc $\leftarrow$ L}        & \code{if}/\code{while} on bool variables \\
+\code{if a rel b goto L}       & if \code{a rel b} then \code{pc $\leftarrow$ L}      & \code{||} and \code{!} on comparisons \\
+\code{ifFalse a rel b goto L}  & if not \code{a rel b} then \code{pc $\leftarrow$ L}  & \code{if}/\code{while} on comparisons \\
+\code{L:}                      & marks a jump target                                  & statement boundaries \\
+\code{print a} / \code{printb a} & output decimal / \code{true}-\code{false}          & \code{print} \\
+\code{halt}                    & stop                                                 & end of program \\
+\bottomrule
+\end{longtable}
+}
+
+\section*{Appendix C. Additional test listing}
+\addcontentsline{toc}{section}{Appendix C. Additional test listing}
+
+\code{tests/14\_int\_primes.src} and its generated TAC (excerpt), showing nested loops, a
+short-circuit \code{\&\&} in a loop condition and a block-local variable that is re-declared
+on every iteration:
+
+\begin{lstlisting}
+while (n < 50) {                         L1:
+    int d = 2;                               ifFalse n < 50 goto L2
+    bool prime = true;                       decl int d
+    while (d * d <= n && prime) {            d := 2
+        if (n % d == 0) {                    decl bool prime
+            prime = false;                   prime := true
+        }                                L3:
+        d = d + 1;                           t1 := d * d
+    }                                        ifFalse t1 <= n goto L4
+    if (prime) {                             ifFalse prime goto L4
+        print(n);                            t2 := n % d
+        count = count + 1;                   ifFalse t2 == 0 goto L5
+    }                                        prime := false
+    n = n + 1;                           L5:
+}                                            t3 := d + 1
+print(count);                                d := t3
+                                             goto L3
+                                         L4:
+                                             ifFalse prime goto L6
+                                             print n
+                                             t4 := count + 1
+                                             count := t4
+                                         L6:
+                                             t5 := n + 1
+                                             n := t5
+                                             goto L1
+                                         L2:
+                                             print count
+                                             halt
+\end{lstlisting}
+
+\section*{Appendix D. Mapping of deliverables to the ABET SO1 rubric}
+\addcontentsline{toc}{section}{Appendix D. Mapping of deliverables to the ABET SO1 rubric}
+
+{\small
+\begin{longtable}{@{}L{0.32\textwidth}L{0.62\textwidth}@{}}
+\toprule
+\textbf{Rubric element} & \textbf{Where it is addressed} \\
+\midrule
+\endhead
+\textbf{Identify} (characteristics of a complex problem)
+  & Section 2: many interdependent components, explicit scope and non-goals, constraints,
+    risk table with mitigations. \\
+\textbf{Formulate} (appropriate, principled solution)
+  & Section 3 and \code{docs/language-spec.md}: regular definitions $\rightarrow$ DFA scanner,
+    LL(1) CFG $\rightarrow$ recursive descent, typing rules $\rightarrow$ semantic analyzer,
+    jumping-code translation scheme $\rightarrow$ TAC; justified trade-offs (TAC vs.\
+    bytecode, error strategy). \\
+\textbf{Evaluate solutions} (logical, exhaustive interpretation)
+  & Section 5: unit + end-to-end + negative + robustness tests, pass/fail matrix,
+    transcripts, edge cases, interpretation of confidence and limitations. \\
+\textbf{Apply resources} (techniques, skills, modern tools)
+  & Section 6: C11 toolchain with warnings as errors, Make, shell harness, GitHub Actions CI
+    with two compilers, sanitizers, Valgrind, Git history and release tag. \\
+\bottomrule
+\end{longtable}
+}
+
+\end{document}
